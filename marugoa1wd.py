@@ -3,9 +3,8 @@ import random
 import time
 import streamlit as st
 from gtts import gTTS
-import base64
 
-# --- 頁面設定 (針對手機瀏覽優化) ---
+# --- 頁面設定 (針對手機與平板瀏覽優化) ---
 st.set_page_config(
     page_title="蔡鴻謀的日文學習助手",
     page_icon="🇯🇵",
@@ -13,27 +12,27 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- 自訂 CSS 樣式優化手機介面 ---
+# --- 自訂 CSS 樣式優化介面 ---
 st.markdown("""
     <style>
     .main {
         background-color: #F8F9FA;
     }
     .word-kanji {
-        font-size: 42px;
+        font-size: 50px;
         font-weight: bold;
         text-align: center;
         color: #2C3E50;
         margin-bottom: 5px;
     }
     .word-kana {
-        font-size: 24px;
+        font-size: 28px;
         text-align: center;
         color: #7F8C8D;
         margin-bottom: 5px;
     }
     .word-chinese {
-        font-size: 22px;
+        font-size: 24px;
         text-align: center;
         color: #16A085;
         font-weight: bold;
@@ -41,23 +40,25 @@ st.markdown("""
     }
     .example-box {
         background-color: #FFFFFF;
-        padding: 15px;
-        border-radius: 10px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        margin-top: 10px;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        margin-top: 15px;
         margin-bottom: 20px;
     }
     .ex-jp {
-        font-size: 18px;
+        font-size: 20px;
         color: #2980B9;
         font-weight: bold;
+        margin-bottom: 5px;
     }
     .ex-kana {
-        font-size: 15px;
+        font-size: 16px;
         color: #95A5A6;
+        margin-bottom: 5px;
     }
     .ex-cn {
-        font-size: 15px;
+        font-size: 16px;
         color: #34495E;
     }
     </style>
@@ -489,10 +490,10 @@ word_db = [
     ["5", "暇な", "ひまな", "有空的", "暇なときに絵を描きます。", "ひまな ときに えを かきます。", "有空的時候畫畫。"]
 ]
 
-# --- 側邊欄參數設定 (參照第二個程式的參數設計) ---
+# --- 側邊欄參數設定 ---
 st.sidebar.header("全自動字卡朗讀參數設定")
-speak_count = st.sidebar.slider("日文重覆次數", 1, 10, 1)
-interval_sec = st.sidebar.slider("發音間隔 (秒)", 0.1, 5.0, 0.5, 0.1)
+speak_count = st.sidebar.slider("日文重覆次數", 1, 10, 2)
+interval_sec = st.sidebar.slider("發音間隔設定 (秒)", 0.1, 5.0, 1.0, 0.1)
 next_word_delay = st.sidebar.slider("下個單字暫停 (秒)", 0.5, 10.0, 2.0, 0.5)
 
 # --- Session State 初始化 ---
@@ -508,26 +509,6 @@ if 'is_playing' not in st.session_state:
     st.session_state.is_playing = False
 if 'step_state' not in st.session_state:
     st.session_state.step_state = 0  # 0: 朗讀單字假名, 1: 顯示例句並朗讀例句假名
-
-# --- 輔助函式：產生 base64 音訊 HTML (透過附加亂數時間戳記避免瀏覽器快取衝突) ---
-def get_audio_html(text):
-    try:
-        tts = gTTS(text=text, lang='ja', slow=False)
-        temp_filename = f"temp_{random.randint(10000, 99999)}.mp3"
-        tts.save(temp_filename)
-        with open(temp_filename, "rb") as f:
-            audio_bytes = f.read()
-        audio_base64 = base64.b64encode(audio_bytes).decode()
-        if os.path.exists(temp_filename):
-            os.remove(temp_filename)
-        
-        return f"""
-            <audio autoplay>
-                <source src="data:audio/mp3;base64,{audio_base64}#t={random.random()}" type="audio/mp3">
-            </audio>
-        """
-    except Exception:
-        return ""
 
 # --- 頁面 1：學習選單 ---
 if st.session_state.page == 'menu':
@@ -591,7 +572,6 @@ elif st.session_state.page == 'study':
             st.session_state.current_idx = 0
 
         item = word_list[st.session_state.current_idx]
-        # 結構: [lesson, kanji, kana, chinese, ex_jp, ex_kana, ex_cn]
 
         # 顯示單字與卡片
         st.markdown(f'<div class="word-kanji">{item[1]}</div>', unsafe_allow_html=True)
@@ -617,45 +597,80 @@ elif st.session_state.page == 'study':
         # 進度顯示
         st.text(f"進度：{st.session_state.current_idx + 1} / {len(word_list)}")
 
+        # 建立一個 Streamlit 音訊播放區塊
+        audio_placeholder = st.empty()
+
         # 播放流程控制 (僅在 is_playing 為 True 時執行)
         if st.session_state.is_playing:
-            if st.session_state.step_state == 0:
-                # 階段 0：顯示單字後，依參數朗讀單字的假名 (item[2])
-                st.write("🔊 正在朗讀單字...")
-                for i in range(speak_count):
-                    if not st.session_state.is_playing: break
-                    kana_audio_html = get_audio_html(item[2])
-                    st.markdown(kana_audio_html, unsafe_allow_html=True)
-                    time.sleep(interval_sec + 1.2)
-                
-                # 暫停設定時間
-                if st.session_state.is_playing:
-                    time.sleep(interval_sec + 0.5)
-                
-                # 切換到階段 1 並重新整理畫面
-                if st.session_state.is_playing:
-                    st.session_state.step_state = 1
-                    st.rerun()
-            else:
-                # 階段 1：已顯示例句，朗讀例句的假名句 (item[5])
-                st.write("🔊 正在朗讀例句...")
-                for i in range(speak_count):
-                    if not st.session_state.is_playing: break
-                    ex_kana_audio_html = get_audio_html(item[5])
-                    st.markdown(ex_kana_audio_html, unsafe_allow_html=True)
-                    time.sleep(interval_sec + 2.0)
-                
-                # 暫停後進入下一個單句
-                if st.session_state.is_playing:
-                    time.sleep(next_word_delay)
-                    st.session_state.step_state = 0
-                    st.session_state.current_idx += 1
+            try:
+                if st.session_state.step_state == 0:
+                    st.write("🔊 正在朗讀單字...")
                     
-                    # 檢查是否到達該課結束
-                    if st.session_state.current_idx >= len(word_list):
-                        st.session_state.is_playing = False
-                        st.session_state.current_idx = 0
-                        st.success("🎉 本課學習已全部結束！")
-                        time.sleep(2.0)
-                        st.session_state.page = 'menu'
-                    st.rerun()
+                    # 取代 for 迴圈呼叫，將需重複的文字直接組合好，確保只生成單一音檔播放
+                    # 加入 "。" 讓機器人唸的時候有斷句暫停的效果
+                    speak_text = (item[2] + "。 ") * speak_count
+                    
+                    tts = gTTS(text=speak_text, lang='ja', slow=False)
+                    temp_fn = f"temp_kana_{time.time()}.mp3"
+                    tts.save(temp_fn)
+                    
+                    # 讀取成 bytes，避免使用 HTML base64
+                    with open(temp_fn, "rb") as f:
+                        audio_bytes = f.read()
+                    
+                    # 清理暫存檔
+                    if os.path.exists(temp_fn):
+                        os.remove(temp_fn)
+                        
+                    # 呼叫 Streamlit 內建 audio 播放
+                    audio_placeholder.audio(audio_bytes, format="audio/mp3", autoplay=True)
+                    
+                    # 動態計算需要的暫停時間 (字數長度 + 發音間隔)
+                    base_sleep = 2.0 + interval_sec
+                    time.sleep(base_sleep * speak_count)
+                    
+                    # 切換到階段 1 並重新整理畫面
+                    if st.session_state.is_playing:
+                        st.session_state.step_state = 1
+                        st.rerun()
+
+                elif st.session_state.step_state == 1:
+                    st.write("🔊 正在朗讀例句...")
+                    
+                    speak_text = (item[5] + "。 ") * speak_count
+                    
+                    tts = gTTS(text=speak_text, lang='ja', slow=False)
+                    temp_fn = f"temp_ex_{time.time()}.mp3"
+                    tts.save(temp_fn)
+                    
+                    with open(temp_fn, "rb") as f:
+                        audio_bytes = f.read()
+                        
+                    if os.path.exists(temp_fn):
+                        os.remove(temp_fn)
+                        
+                    audio_placeholder.audio(audio_bytes, format="audio/mp3", autoplay=True)
+                    
+                    # 例句較長，給予較多基本等待時間
+                    base_sleep = 3.5 + interval_sec
+                    time.sleep(base_sleep * speak_count)
+                    
+                    # 暫停後進入下一個單句
+                    if st.session_state.is_playing:
+                        time.sleep(next_word_delay)
+                        st.session_state.step_state = 0
+                        st.session_state.current_idx += 1
+                        
+                        # 檢查是否到達該課結束
+                        if st.session_state.current_idx >= len(word_list):
+                            st.session_state.is_playing = False
+                            st.session_state.current_idx = 0
+                            st.success("🎉 本課學習已全部結束！")
+                            time.sleep(2.0)
+                            st.session_state.page = 'menu'
+                        
+                        st.rerun()
+                        
+            except Exception as e:
+                st.error(f"語音播放異常: {e}")
+                st.session_state.is_playing = False
