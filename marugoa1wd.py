@@ -61,7 +61,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # --- 資料庫 ---
-word_db = [
+
 import tkinter as tk
 from tkinter import messagebox
 import random
