@@ -4,6 +4,7 @@ import time
 import streamlit as st
 from gtts import gTTS
 
+
 # --- 頁面設定 (針對手機與平板瀏覽優化) ---
 st.set_page_config(
     page_title="蔡鴻謀的日文學習助手",
@@ -673,7 +674,7 @@ word_db = [
 st.sidebar.header("全自動字卡朗讀參數設定")
 speak_count = st.sidebar.slider("日文重覆次數", 1, 10, 2)
 interval_sec = st.sidebar.slider("發音間隔設定 (秒)", 0.1, 5.0, 1.0, 0.1)
-next_word_delay = st.sidebar.slider("下個單字暫停 (秒)", 0.5, 10.0, 2.0, 0.5)
+next_word_delay = st.sidebar.slider("下個單字暫停 (秒)", 0.5, 7.0, 2.0, 0.5)
 
 # --- Session State 初始化 ---
 if 'page' not in st.session_state:
@@ -691,7 +692,7 @@ if 'step_state' not in st.session_state:
 
 # --- 頁面 1：學習選單 ---
 if st.session_state.page == 'menu':
-    st.markdown("## 🇯🇵 蔡鴻謀的日文學習助手")
+    st.markdown("## MAROGOTO A1單字學習")
     st.markdown("---")
     
     if st.button("🔄 全範圍總複習", use_container_width=True, type="primary"):
