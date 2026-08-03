@@ -62,22 +62,8 @@ st.markdown("""
 
 # --- 資料庫 ---
 
-import tkinter as tk
-from tkinter import messagebox
-import random
-
-# --- 語音庫 ---
-try:
-    from gtts import gTTS
-    import pygame
-    HAS_AUDIO = True
-    pygame.mixer.init()
-except:
-    HAS_AUDIO = False
-
-# --- 資料庫 (請保留您原有的完整 word_db 內容，此處略過以節省版面) ---
-
 word_db = [
+    # 1. にほんご
     ["1", "学生", "がくせい", "學生", "私は大学の学生です。", "わたしは だいがくの がくせいです。", "我是大學的學生。"],
     ["1", "先生", "せんせい", "老師", "山田先生は日本語を教えます。", "やまだせんせいは にほんごを おしえます。", "山田老師教日語。"],
     ["1", "受講者", "じゅこうしゃ", "上課的人、學員", "このクラスの受講者は二十人です。", "このクラスの じゅこうしゃは にじゅうにんです。", "這個班級有二十位學員。"],
@@ -680,7 +666,8 @@ word_db = [
 ]
 
 
-    
+
+
 
 # --- Session State 初始化 ---
 if 'page' not in st.session_state:
