@@ -692,7 +692,7 @@ if 'step_state' not in st.session_state:
 
 # --- 頁面 1：學習選單 ---
 if st.session_state.page == 'menu':
-    st.markdown("## MARUGOTO A1")
+    st.markdown("#### MARUGOTO A1 / Sa I")
     st.markdown("---")
     
     if st.button("🔄 全範圍總複習", use_container_width=True, type="primary"):
