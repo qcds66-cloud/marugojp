@@ -695,7 +695,7 @@ if st.session_state.page == 'menu':
     st.markdown("#### MARUGOTO A1 / Sa I")
     st.markdown("---")
     
-    if st.button("🔄 全範圍總複習", use_container_width=True, type="primary"):
+    if st.button("🔄 全範圍複習", use_container_width=True, type="primary"):
         st.session_state.selected_lesson = 'ALL'
         st.session_state.active_list = list(word_db)
         random.shuffle(st.session_state.active_list)
